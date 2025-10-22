@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FLIM BOX - Video Player</title>
+  <style>
+    :root {
+      --primary-color: #e50914;
+      --background-color: #141414;
+      --surface-color: #1f1f1f;
+      --text-color: #ffffff;
+      --text-muted: #8c8c8c;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      background-color: var(--background-color);
+      color: var(--text-color);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header Styles */
+    .video-header {
+      background-color: rgba(20, 20, 20, 0.95);
+      padding: 15px 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .logo {
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: var(--primary-color);
+      text-decoration: none;
+    }
+
+    .back-btn {
+      background-color: transparent;
+      color: var(--text-color);
+      border: 1px solid var(--text-muted);
+      padding: 8px 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .back-btn:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+      border-color: var(--text-color);
+    }
+
+    /* Main Content Area */
+    .video-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .video-player {
+      width: 100%;
+      max-width: 900px;
+      background-color: #000;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+      margin-bottom: 30px;
+    }
+
+    .video-player video {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .video-info {
+      width: 100%;
+      max-width: 900px;
+      padding: 20px;
+    }
+
+    .video-title {
+      font-size: 1.8rem;
+      margin-bottom: 15px;
+      color: var(--text-color);
+    }
+
+    .video-meta {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 20px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    .video-description {
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* Error State */
+    .error-container {
+      text-align: center;
+      padding: 40px 20px;
+      background-color: var(--surface-color);
+      border-radius: 8px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+      max-width: 600px;
+      width: 100%;
+    }
+
+    .error-icon {
+      font-size: 4rem;
+      color: var(--primary-color);
+      margin-bottom: 20px;
+    }
+
+    .error-title {
+      font-size: 1.8rem;
+      margin-bottom: 15px;
+      color: var(--text-color);
+    }
+
+    .error-message {
+      color: var(--text-muted);
+      margin-bottom: 25px;
+      font-size: 1.1rem;
+    }
+
+    .suggestions {
+      margin-top: 30px;
+      text-align: left;
+    }
+
+    .suggestions h3 {
+      margin-bottom: 15px;
+      font-size: 1.2rem;
+    }
+
+    .suggestions ul {
+      list-style-type: none;
+      padding-left: 0;
+    }
+
+    .suggestions li {
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-muted);
+    }
+
+    .suggestions li:last-child {
+      border-bottom: none;
+    }
+
+    /* Loading State */
+    .loading-container {
+      text-align: center;
+      padding: 40px 20px;
+    }
+
+    .loading-spinner {
+      width: 50px;
+      height: 50px;
+      border: 5px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: var(--primary-color);
+      animation: spin 1s linear infinite;
+      margin: 0 auto 20px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Recommendations Section */
+    .recommendations {
+      width: 100%;
+      max-width: 1200px;
+      margin: 40px auto;
+      padding: 0 30px;
+    }
+
+    .section-title {
+      font-size: 1.5rem;
+      margin-bottom: 20px;
+      color: var(--text-color);
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 20px;
+    }
+
+    .content-item {
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      background-color: var(--surface-color);
+    }
+
+    .content-item:hover {
+      transform: scale(1.05);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .content-item img {
+      width: 100%;
+      height: 250px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .content-info {
+      padding: 15px;
+    }
+
+    .content-info h3 {
+      font-size: 1rem;
+      margin-bottom: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .content-info p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Footer */
+    .video-footer {
+      background-color: #111;
+      padding: 30px;
+      text-align: center;
+      color: var(--text-muted);
+      margin-top: auto;
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+      .video-header {
+        padding: 15px 20px;
+      }
+      
+      .video-container {
+        padding: 20px 15px;
+      }
+      
+      .video-title {
+        font-size: 1.5rem;
+      }
+      
+      .video-meta {
+        flex-direction: column;
+        gap: 10px;
+      }
+      
+      .content-grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 15px;
+      }
+      
+      .content-item img {
+        height: 200px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .video-header {
+        padding: 12px 15px;
+      }
+      
+      .logo {
+        font-size: 1.5rem;
+      }
+      
+      .back-btn {
+        padding: 6px 15px;
+        font-size: 0.9rem;
+      }
+      
+      .content-grid {
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      }
+      
+      .content-item img {
+        height: 170px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header with Back Button -->
+  <header class="video-header">
+    <a href="index.html" class="logo">FLIM BOX</a>
+    <button class="back-btn" onclick="goBack()">
+      <span>←</span> Back to Home
+    </button>
+  </header>
+
+  <!-- Main Video Content -->
+  <main class="video-container">
+    <!-- Video Player Section -->
+    <div class="video-player">
+      <video id="main-video" controls poster="ott img/video-poster.jpg">
+        <!-- Video source will be set dynamically -->
+        Your browser does not support the video tag.
+      </video>
+    </div>
+
+    <!-- Video Information -->
+    <div class="video-info">
+      <h1 class="video-title" id="video-title">Loading...</h1>
+      <div class="video-meta">
+        <span id="video-year">2023</span>
+        <span id="video-rating">★ 8.5/10</span>
+        <span id="video-duration">2h 15m</span>
+      </div>
+      <p class="video-description" id="video-description">
+        Video description will be loaded here.
+      </p>
+    </div>
+
+    <!-- Error State (Hidden by Default) -->
+    <div class="error-container" id="error-container" style="display: none;">
+      <div class="error-icon">⚠️</div>
+      <h2 class="error-title">Video Not Found</h2>
+      <p class="error-message">
+        The video you're looking for is currently unavailable. 
+        This might be due to a technical issue or the video has been removed.
+      </p>
+      <button class="back-btn" onclick="goBack()">
+        <span>←</span> Back to Home
+      </button>
+      
+      <div class="suggestions">
+        <h3>What you can do:</h3>
+        <ul>
+          <li>Check your internet connection</li>
+          <li>Try again later</li>
+          <li>Browse other content below</li>
+          <li>Contact support if the problem persists</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div class="loading-container" id="loading-container">
+      <div class="loading-spinner"></div>
+      <p>Loading video content...</p>
+    </div>
+  </main>
+
+  <!-- Recommendations Section -->
+  <section class="recommendations">
+    <h2 class="section-title">More Like This</h2>
+    <div class="content-grid" id="recommendations-grid">
+      <!-- Recommendations will be populated by JavaScript -->
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="video-footer">
+    <p>© 2023 FLIM BOX. All rights reserved.</p>
+  </footer>
+
+  <script>
+    // Function to go back to home page
+    function goBack() {
+      window.location.href = 'index.html';
+    }
+
+    // Function to simulate video loading with potential error
+    function loadVideo() {
+      const video = document.getElementById('main-video');
+      const videoTitle = document.getElementById('video-title');
+      const videoYear = document.getElementById('video-year');
+      const videoRating = document.getElementById('video-rating');
+      const videoDuration = document.getElementById('video-duration');
+      const videoDescription = document.getElementById('video-description');
+      const errorContainer = document.getElementById('error-container');
+      const loadingContainer = document.getElementById('loading-container');
+      
+      // Get video source from URL parameters or use default
+      const urlParams = new URLSearchParams(window.location.search);
+      const videoSource = urlParams.get('video') || 'ott videos/sample-video.mp4';
+      const videoName = urlParams.get('name') || 'Sample Movie';
+      
+      // Set video information
+      videoTitle.textContent = videoName;
+      videoYear.textContent = '2023';
+      videoRating.textContent = '★ 8.5/10';
+      videoDuration.textContent = '2h 15m';
+      videoDescription.textContent = `Experience the thrilling adventure of "${videoName}". This action-packed film will keep you on the edge of your seat with stunning visuals and an engaging storyline.`;
+      
+      // Set video source
+      const source = document.createElement('source');
+      source.src = videoSource;
+      source.type = 'video/mp4';
+      video.appendChild(source);
+      
+      // Simulate loading delay
+      setTimeout(() => {
+        loadingContainer.style.display = 'none';
+        
+        // Randomly show error for demonstration (30% chance)
+        const showError = Math.random() < 0.3;
+        
+        if (showError) {
+          errorContainer.style.display = 'block';
+          video.style.display = 'none';
+          document.querySelector('.video-info').style.display = 'none';
+        } else {
+          video.style.display = 'block';
+          video.play().catch(e => {
+            console.error('Video play failed:', e);
+            // If video play fails, show error
+            errorContainer.style.display = 'block';
+            video.style.display = 'none';
+            document.querySelector('.video-info').style.display = 'none';
+          });
+        }
+      }, 2000);
+    }
+
+    // Function to populate recommendations
+    function populateRecommendations() {
+      const recommendationsGrid = document.getElementById('recommendations-grid');
+      
+      const recommendations = [
+        { title: 'Action Blockbuster', image: 'ott img/ab 1.jpg', year: '2023', rating: '8.2' },
+        { title: 'Money Heist', image: 'ott img/Money Heist 1.jpg', year: '2021', rating: '8.3' },
+        { title: 'Peaky Blinders', image: 'ott img/Peaky Blinders 1.jpg', year: '2019', rating: '8.8' },
+        { title: 'Squid Game', image: 'ott img/Squid Game.jpg', year: '2021', rating: '8.0' },
+        { title: 'One Piece', image: 'ott img/One Piece 1.jpg', year: '2023', rating: '8.7' },
+        { title: 'Extraction 2', image: 'ott img/Extraction 2 (2023).jpg', year: '2023', rating: '7.8' }
+      ];
+      
+      recommendationsGrid.innerHTML = '';
+      
+      recommendations.forEach(item => {
+        const contentItem = document.createElement('div');
+        contentItem.className = 'content-item';
+        contentItem.innerHTML = `
+          <img src="${item.image}" alt="${item.title}">
+          <div class="content-info">
+            <h3>${item.title}</h3>
+            <p>${item.year} • ★ ${item.rating}/10</p>
+          </div>
+        `;
+        
+        contentItem.addEventListener('click', () => {
+          // In a real app, this would navigate to the video player for that content
+          window.location.href = `video.html?video=ott%20videos/${encodeURIComponent(item.title)}.mp4&name=${encodeURIComponent(item.title)}`;
+        });
+        
+        recommendationsGrid.appendChild(contentItem);
+      });
+    }
+
+    // Initialize the page when DOM is loaded
+    document.addEventListener('DOMContentLoaded', () => {
+      loadVideo();
+      populateRecommendations();
+    });
+  </script>
+</body>
+</html>
